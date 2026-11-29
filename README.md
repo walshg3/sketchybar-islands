@@ -140,7 +140,7 @@ Each item is one file, so most changes are local edits:
 - `items/widgets/stats.lua`: the network interface is hardcoded to `en0`; change the `--network en0` provider argument if your primary interface differs
 - `items/widgets/weather.lua`: temperature is hardcoded to Fahrenheit; edit the Open-Meteo URL to switch units
 - `bar.lua`: `notch_width = 230` widens the notch dead zone for a 16 inch MacBook Pro; adjust for other notched displays
-- `helpers/icon_map.lua`: app name to glyph mapping for the workspace icons. A few entries (`:dia:`, `:hermes:`, `:t3_code_nightly:`) reference glyphs that only exist in a locally patched copy of sketchybar-app-font; the SVG sources live in `custom-icons/`. With the stock font those apps render as a missing glyph, so remove or remap those entries if you do not patch the font. Unknown apps fall back to the `default` glyph.
+- `helpers/icon_map.lua`: app name to glyph mapping for the workspace icons. A few entries (`:dia:`, `:hermes:`, `:t3_code_nightly:`, `:rex:`, `:ask:`, `:wifiman:`) reference glyphs that only exist in a locally patched copy of sketchybar-app-font; the SVG sources live in `custom-icons/`. With the stock font those apps render as a missing glyph, so remove or remap those entries if you do not patch the font. Unknown apps fall back to the `default` glyph.
 
 ## Privacy and permissions notes
 
