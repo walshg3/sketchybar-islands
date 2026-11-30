@@ -27,6 +27,7 @@ The media island expanded (hover or track change):
 - CPU, RAM, and network up/down speeds pushed by an event-driven stats provider every 2 seconds, measured on the default-route interface; click for a popup with CPU, memory, speeds, interface, and disk free/used. Speeds are inline on wide displays and live in the popup in notch mode; the provider is respawned automatically if it dies across sleep/wake
 - Homebrew outdated count (hidden at zero, red at 10 or more) with a popup listing the packages; `brew outdated` runs at most every 6 hours (cached in `/tmp/sketchybar_brew_outdated`), right-click or the popup's refresh row forces a re-check
 - Messages unread count (hidden at zero)
+- AI agent activity (Claude Code and Codex in T3 Code, terminals, and Rex) fed by agent hooks: sparkles while working, a hand with a count when sessions wait on you (permission prompt or question), a check when a turn finished; click for a session list (a row focuses the host app), right click to jump to the most urgent session (see [Agent activity indicator](#agent-activity-indicator))
 - VPN indicator (active `utun` interface) labelled with the connected `scutil --nc` service name, or `VPN`
 - Volume icon with a slider popup and an output device picker, scroll to adjust, right-click to open Sound settings
 - Wi-Fi status (red slashed icon when disconnected) with a network, IP, subnet mask, and router popup; click a row to copy it. The SSID is shown only when macOS exposes it (see Privacy notes)
@@ -126,7 +127,7 @@ The `helpers/menus/bin/menus` helper binary is compiled automatically the first 
 
 - **Left island:** Apple menu trigger, AeroSpace workspaces with per-space app glyphs and an underline on focus, in-bar menu items (toggle with the switch dot), and a `[service]`/`[resize]` binding-mode indicator.
 - **Center island:** now playing with hover-expand and popup controls. Sits at `center` on wide displays and at `q` (left of the notch) when only the built-in display is active.
-- **Right island:** CPU and RAM (pushed by `stats_provider` every 2s; network up/down inline on wide displays, in the stats popup in notch mode), stats popup, brew outdated count, Messages unread, VPN badge, volume with slider popup, Wi-Fi with IP popup, battery with percent, weather (Open-Meteo), clock, and the Catppuccin flavor cycler.
+- **Right island:** CPU and RAM (pushed by `stats_provider` every 2s; network up/down inline on wide displays, in the stats popup in notch mode), stats popup, AI agent activity, brew outdated count, Messages unread, VPN badge, volume with slider popup, Wi-Fi with IP popup, battery with percent, weather (Open-Meteo), clock, and the Catppuccin flavor cycler.
 
 ## Theme
 
@@ -149,6 +150,23 @@ Each item is one file, so most changes are local edits:
 - The weather widget queries `api.open-meteo.com` for your location. To pin it, put `latitude,longitude` on one line in a `location` file in this directory (it is gitignored), which also skips the IP lookup. Otherwise it fetches your approximate location from `ipinfo.io/loc` (cached in `/tmp/sketchybar_loc`; delete the cache file to refresh it). Remove the widget to avoid the network calls entirely.
 - The Messages badge runs a read-only SQLite query against `~/Library/Messages/chat.db` (it hits Messages' own unread partial index, so it does not scan the database), which requires Full Disk Access for the SketchyBar process.
 - macOS redacts the Wi-Fi SSID from command-line tools unless the caller has Location Services permission, so the Wi-Fi item shows only the icon by default. Running `sudo ipconfig setverbose 1` un-redacts `ipconfig getsummary`, and the widget then shows the network name automatically.
+
+## Agent activity indicator
+
+`items/widgets/agents.lua` listens for the custom `agent_status` event fired by `helpers/agent_status.sh`. Both agents call that script from their hooks with the agent name and the hook event, and it reads the hook JSON on stdin (session id, cwd, event), detects the host app from `$__CFBundleIdentifier` (T3 Code, Ghostty, Rex, ...), and runs `sketchybar --trigger agent_status AGENT= STATE= SESSION= HOST= PROJECT= SEQ=` detached. It never writes to stdout, always exits 0, takes about 20 ms, and does nothing when sketchybar is not running.
+
+| Agent | working | waiting | done | removed |
+| --- | --- | --- | --- | --- |
+| Claude Code (`~/.claude/settings.json`) | `UserPromptSubmit`, `PostToolUse`, `PostToolUseFailure` | `PermissionRequest`, `Notification` (`permission_prompt`, `elicitation_dialog`), `PreToolUse` for `AskUserQuestion`/`ExitPlanMode` | `Stop`, `StopFailure`, `Notification` (`idle_prompt`) | `SessionEnd` |
+| Codex (`~/.codex/hooks.json`) | `UserPromptSubmit`, `PostToolUse` | `PermissionRequest` | `Stop`, `Interrupt` | `SessionEnd` |
+
+Each hook entry is guarded so a missing script is a no-op:
+
+```sh
+/bin/sh -c 'f="$HOME/.config/sketchybar/helpers/agent_status.sh"; [ -x "$f" ] || exit 0; "$f" claude Stop >/dev/null 2>&1 || true'
+```
+
+Codex only runs hooks you have trusted. After editing `~/.codex/hooks.json`, start `codex` and pick "Review hooks" (or run `/hooks`) to approve the new entries; untrusted hooks stay disabled. Sessions are kept in Lua only, so a bar restart clears the list, and stale sessions expire (working 30 min, waiting 2 h, done 10 min without an update).
 
 ## Reload
 
@@ -216,7 +234,8 @@ icons.lua             SF Symbols and Nerd Font glyphs
 items/                one file per bar item
 items/widgets/        right-island widgets
 helpers/              islands (brackets), display detection, shared popup
-                      behaviour, icon map, compiled C helper (menus)
+                      behaviour, icon map, compiled C helper (menus),
+                      agent hook script (agent_status.sh)
 custom-icons/         SVG sources for locally patched app-font glyphs
 ```
 
