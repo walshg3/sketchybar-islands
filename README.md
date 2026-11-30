@@ -152,7 +152,7 @@ Each item is one file, so most changes are local edits:
 Never use `sketchybar --reload` with this config. Config re-execution after a reload segfaults the SbarLua module on this SketchyBar version; a fresh daemon boot is reliable:
 
 ```bash
-launchctl kickstart -k gui/$(id -u)/homebrew.mxcl.sketchybar
+launchctl kickstart -k gui/$(id -u)/sh.brew.sketchybar
 ```
 
 ## Process architecture (the load-bearing part)

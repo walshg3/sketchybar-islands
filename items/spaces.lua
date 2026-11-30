@@ -32,6 +32,7 @@ end
 
 with_workspaces(function(spaces)
   local space_items = {}
+  local order = {}
 
   for space_name in spaces:gmatch "[^\r\n]+" do
     local space = sbar.add("item", "left.space." .. space_name, {
@@ -69,36 +70,70 @@ with_workspaces(function(spaces)
       }
     end
 
-    local function update_windows()
-      sbar.exec("aerospace list-windows --format %{app-name} --workspace " .. space_name, function(windows)
-        local no_app = true
-        local icon_line = ""
-        for app in windows:gmatch "[^\r\n]+" do
-          no_app = false
-          local lookup = icon_map[app]
-          local icon = lookup == nil and icon_map["default"] or lookup
-          icon_line = icon_line .. " " .. icon
-        end
-        sbar.animate("tanh", 10, function()
-          space:set { label = no_app and " —" or icon_line }
-        end)
-      end)
-    end
-
-    space:subscribe("aerospace_workspace_change", function(env)
-      set_selected(env.FOCUSED_WORKSPACE == space_name)
-      update_windows()
-    end)
-
-    space:subscribe("aerospace_focus_change", update_windows)
-    space:subscribe("space_windows_change", update_windows)
-
     space_items[space_name] = {
+      item = space,
       set_selected = set_selected,
-      update_windows = update_windows,
+      label = " —",
     }
-    update_windows()
+    order[#order + 1] = space_name
   end
+
+  -- One `aerospace list-windows --all` per refresh for every workspace,
+  -- instead of one query per workspace per event (11 items x 3 events was
+  -- 22-33 spawns per switch). Events that land while a query is in flight
+  -- set `dirty` and coalesce into a single follow-up query.
+  local in_flight, dirty = false, false
+
+  local function refresh_windows()
+    if in_flight then
+      dirty = true
+      return
+    end
+    in_flight = true
+    sbar.exec("aerospace list-windows --all --format '%{workspace}|%{app-name}' 2>/dev/null", function(windows)
+      local lines = {}
+      if type(windows) == "string" then
+        for ws, app in windows:gmatch "([^|\r\n]+)|([^\r\n]*)" do
+          local icon = icon_map[app] or icon_map["default"]
+          lines[ws] = (lines[ws] or "") .. " " .. icon
+        end
+      end
+
+      local changed = {}
+      for name, entry in pairs(space_items) do
+        local label = lines[name] or " —"
+        if label ~= entry.label then
+          entry.label = label
+          changed[#changed + 1] = entry
+        end
+      end
+      if #changed > 0 then
+        sbar.animate("tanh", 10, function()
+          for _, entry in ipairs(changed) do
+            entry.item:set { label = entry.label }
+          end
+        end)
+      end
+
+      in_flight = false
+      if dirty then
+        dirty = false
+        refresh_windows()
+      end
+    end)
+  end
+
+  -- Subscribe once, on a single always-drawn item, so each event fires one
+  -- handler rather than one per workspace.
+  local observer = space_items[order[1]].item
+  observer:subscribe("aerospace_workspace_change", function(env)
+    for name, entry in pairs(space_items) do
+      entry.set_selected(env.FOCUSED_WORKSPACE == name)
+    end
+    refresh_windows()
+  end)
+  observer:subscribe({ "aerospace_focus_change", "space_windows_change" }, refresh_windows)
+  refresh_windows()
 
   -- Restore visual order (async-created spaces land after mode/menus) and
   -- rebuild the left island so the bracket picks up the new members. One
