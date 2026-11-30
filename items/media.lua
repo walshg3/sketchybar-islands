@@ -20,6 +20,13 @@ end
 display.mode(function(mode)
   local current_track = nil
   local update_generation = 0
+  -- Wide (ultrawide) mode has room to expand the track text inline. In notch
+  -- mode the item hugs the notch's left edge and expanding leftward runs over
+  -- the left island, so the text lives in the popup below the bar instead.
+  local inline = mode == "wide"
+  -- Set when a new track opened the popup on its own; hover/click clears it
+  -- so the auto-close timer leaves a popup the user is using alone.
+  local auto_opened = false
 
   local media_playback = sbar.add("item", "center.media", {
     position = mode == "wide" and "center" or "q",
@@ -33,6 +40,7 @@ display.mode(function(mode)
       padding_right = 6,
     },
     label = {
+      drawing = inline,
       string = "",
       width = 0,
       max_chars = 45,
@@ -42,6 +50,23 @@ display.mode(function(mode)
   })
 
   local update
+
+  -- Notch mode: track text as the first popup row, ahead of the controls.
+  local title = nil
+  if not inline then
+    title = sbar.add("item", "media_popup.title", {
+      position = "popup." .. media_playback.name,
+      icon = { drawing = false },
+      label = {
+        string = "",
+        max_chars = 45,
+        color = media_colors.label,
+        padding_left = 8,
+        padding_right = 10,
+      },
+      background = { drawing = false },
+    })
+  end
 
   local function control_button(icon, command)
     local button = sbar.add("item", {
@@ -66,12 +91,20 @@ display.mode(function(mode)
   control_button(icons.media.forward, "next")
 
   local function collapse()
+    if not inline then
+      return
+    end
     sbar.animate("tanh", 30, function()
       media_playback:set { label = { width = 0 } }
     end)
   end
 
   local function expand()
+    if not inline then
+      auto_opened = false
+      popup.open(media_playback)
+      return
+    end
     sbar.animate("tanh", 30, function()
       media_playback:set { label = { width = "dynamic" } }
     end)
@@ -129,14 +162,29 @@ display.mode(function(mode)
         icon = { string = icons.music, color = playing and media_colors.icon or paused_color },
         label = { string = text },
       }
+      if title then
+        title:set { label = { string = text } }
+      end
 
       if is_new_track and playing then
-        expand()
-        sbar.delay(5, function()
-          if not popup.is_open(media_playback) and current_track == text then
-            collapse()
-          end
-        end)
+        if inline then
+          expand()
+          sbar.delay(5, function()
+            if not popup.is_open(media_playback) and current_track == text then
+              collapse()
+            end
+          end)
+        elseif not popup.any_open() then
+          -- Announce the new track briefly without stealing another popup.
+          popup.open(media_playback)
+          auto_opened = true
+          sbar.delay(5, function()
+            if auto_opened and current_track == text then
+              auto_opened = false
+              popup.close(media_playback)
+            end
+          end)
+        end
       end
     end)
   end
@@ -144,7 +192,7 @@ display.mode(function(mode)
   media_playback:subscribe("routine", update)
   media_playback:subscribe("mouse.entered", expand)
   media_playback:subscribe("mouse.exited", function()
-    if not popup.is_open(media_playback) then
+    if inline and not popup.is_open(media_playback) then
       collapse()
     end
   end)
