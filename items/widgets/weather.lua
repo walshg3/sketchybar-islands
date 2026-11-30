@@ -11,6 +11,8 @@ local weather = sbar.add("item", "right.weather", {
   },
 })
 
+-- Left click opens the Weather app; right click re-fetches now.
+
 local function condition_for(code)
   if not code then
     return nil
@@ -104,4 +106,11 @@ local function update()
 end
 
 weather:subscribe({ "routine", "system_woke" }, update)
+weather:subscribe("mouse.clicked", function(env)
+  if env.BUTTON == "right" then
+    update()
+  else
+    sbar.exec "open -a Weather"
+  end
+end)
 update()

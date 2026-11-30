@@ -1,6 +1,6 @@
 # SketchyBar Islands
 
-A Catppuccin-themed [SketchyBar](https://github.com/FelixKratz/SketchyBar) setup that draws three floating "islands" on a fully transparent bar: AeroSpace workspaces on the left, Spotify now playing in the center, and system widgets on the right. Written in Lua on SbarLua.
+A Catppuccin-themed [SketchyBar](https://github.com/FelixKratz/SketchyBar) setup that draws three floating "islands" on a fully transparent bar: AeroSpace workspaces on the left, now playing (any player) in the center, and system widgets on the right. Written in Lua on SbarLua.
 
 ## Showcase
 
@@ -23,15 +23,16 @@ The media island expanded (hover or track change):
 - AeroSpace workspaces with per-workspace app glyphs and an accent underline on the focused workspace
 - In-bar menu titles for the frontmost app, toggled with the switch dot
 - AeroSpace binding-mode indicator (shows `[service]`, `[resize]`, and so on while a non-main mode is active)
-- Spotify now playing with hover-expand and a popup with previous, play/pause, and next controls
-- CPU, RAM, and network up/down speeds pushed by an event-driven stats provider every 2 seconds, with a disk free/used popup; the provider is respawned automatically if it dies across sleep/wake
-- Homebrew outdated count (hidden at zero, red at 10 or more) with a popup listing the packages
-- Messages unread badge
-- VPN indicator (detects an active `utun` interface)
+- Now playing for any player via `nowplaying-cli` (never launches an app), with hover-expand and a popup with previous, play/pause, and next controls; stays visible (dimmed) while paused, hidden when nothing is loaded
+- CPU, RAM, and network up/down speeds pushed by an event-driven stats provider every 2 seconds, measured on the default-route interface; click for a popup with CPU, memory, speeds, interface, and disk free/used. Speeds are inline on wide displays and live in the popup in notch mode; the provider is respawned automatically if it dies across sleep/wake
+- Homebrew outdated count (hidden at zero, red at 10 or more) with a popup listing the packages; `brew outdated` runs at most every 6 hours (cached in `/tmp/sketchybar_brew_outdated`), right-click or the popup's refresh row forces a re-check
+- Messages unread count (hidden at zero)
+- VPN indicator (active `utun` interface) labelled with the connected `scutil --nc` service name, or `VPN`
 - Volume icon with a slider popup and an output device picker, scroll to adjust, right-click to open Sound settings
-- Wi-Fi status with an IP, subnet mask, and router popup; click a row to copy it
-- Battery percentage with a time-remaining popup
-- Weather from Open-Meteo (temperature and condition, refreshed hourly)
+- Wi-Fi status (red slashed icon when disconnected) with a network, IP, subnet mask, and router popup; click a row to copy it. The SSID is shown only when macOS exposes it (see Privacy notes)
+- Battery percentage with distinct icons for charging, charged, and AC attached but not charging, plus a state/time-remaining popup
+- Weather from Open-Meteo (temperature and condition, refreshed hourly); click to open Weather, right-click to refresh
+- Popups share one style (`helpers/popup.lua`), only one is open at a time, and each closes when the mouse leaves it
 - Clock and date; click to open Calendar
 - Display-aware layout: the media island sits at `center` on wide displays and at `q` (left of the notch) when only the built-in display is active, and the bar reloads itself when the display setup changes
 
@@ -45,6 +46,7 @@ The media island expanded (hover or track change):
 - [AeroSpace](https://github.com/nikitabobko/AeroSpace) with the trigger additions shown below
 - `stats_provider` from [joncrangle/sketchybar-system-stats](https://github.com/joncrangle/sketchybar-system-stats)
 - `SwitchAudioSource` from `switchaudio-osx` (output device popup)
+- `nowplaying-cli` (now playing island)
 - Fonts: SF Pro, SF Mono, SF Symbols, Symbols Nerd Font, and [sketchybar-app-font](https://github.com/kvndrsslr/sketchybar-app-font) (both the regular and the `-bg` variant; the workspace glyphs use `sketchybar-app-font-bg`)
 
 ## Install
@@ -54,7 +56,7 @@ The media island expanded (hover or track change):
    ```bash
    xcode-select --install
 
-   brew install lua switchaudio-osx
+   brew install lua switchaudio-osx nowplaying-cli
    brew tap FelixKratz/formulae
    brew install sketchybar
    brew install joncrangle/tap/sketchybar-system-stats
@@ -123,8 +125,8 @@ The `helpers/menus/bin/menus` helper binary is compiled automatically the first 
 ## Layout
 
 - **Left island:** Apple menu trigger, AeroSpace workspaces with per-space app glyphs and an underline on focus, in-bar menu items (toggle with the switch dot), and a `[service]`/`[resize]` binding-mode indicator.
-- **Center island:** Spotify now playing with hover-expand and popup controls. Sits at `center` on wide displays and at `q` (left of the notch) when only the built-in display is active.
-- **Right island:** CPU, RAM, network up/down (pushed by `stats_provider` every 2s), disk popup, brew outdated count, Messages unread, VPN badge, volume with slider popup, Wi-Fi with IP popup, battery with percent, weather (Open-Meteo), clock, and the Catppuccin flavor cycler.
+- **Center island:** now playing with hover-expand and popup controls. Sits at `center` on wide displays and at `q` (left of the notch) when only the built-in display is active.
+- **Right island:** CPU and RAM (pushed by `stats_provider` every 2s; network up/down inline on wide displays, in the stats popup in notch mode), stats popup, brew outdated count, Messages unread, VPN badge, volume with slider popup, Wi-Fi with IP popup, battery with percent, weather (Open-Meteo), clock, and the Catppuccin flavor cycler.
 
 ## Theme
 
@@ -137,7 +139,7 @@ Each item is one file, so most changes are local edits:
 - `colors.lua`: the three Catppuccin palettes and the semantic color sections every widget reads from
 - `settings.lua` and `helpers/default_font.lua`: fonts and paddings
 - `items/` and `items/widgets/`: one file per bar item; delete a `require` line from `items/init.lua` or `items/widgets/init.lua` to drop a widget
-- `items/widgets/stats.lua`: the network interface is hardcoded to `en0`; change the `--network en0` provider argument if your primary interface differs
+- `items/widgets/stats.lua`: network speeds follow the default-route interface (`route -n get default`), re-resolved on network change, wake, and every minute
 - `items/widgets/weather.lua`: temperature is hardcoded to Fahrenheit; edit the Open-Meteo URL to switch units
 - `bar.lua`: `notch_width = 230` widens the notch dead zone for a 16 inch MacBook Pro; adjust for other notched displays
 - `helpers/icon_map.lua`: app name to glyph mapping for the workspace icons. A few entries (`:dia:`, `:hermes:`, `:t3_code_nightly:`, `:rex:`, `:ask:`, `:wifiman:`) reference glyphs that only exist in a locally patched copy of sketchybar-app-font; the SVG sources live in `custom-icons/`. With the stock font those apps render as a missing glyph, so remove or remap those entries if you do not patch the font. Unknown apps fall back to the `default` glyph.
@@ -145,7 +147,8 @@ Each item is one file, so most changes are local edits:
 ## Privacy and permissions notes
 
 - The weather widget queries `api.open-meteo.com` for your location. To pin it, put `latitude,longitude` on one line in a `location` file in this directory (it is gitignored), which also skips the IP lookup. Otherwise it fetches your approximate location from `ipinfo.io/loc` (cached in `/tmp/sketchybar_loc`; delete the cache file to refresh it). Remove the widget to avoid the network calls entirely.
-- The Messages badge runs a read-only SQLite query against `~/Library/Messages/chat.db`, which requires Full Disk Access for the SketchyBar process.
+- The Messages badge runs a read-only SQLite query against `~/Library/Messages/chat.db` (it hits Messages' own unread partial index, so it does not scan the database), which requires Full Disk Access for the SketchyBar process.
+- macOS redacts the Wi-Fi SSID from command-line tools unless the caller has Location Services permission, so the Wi-Fi item shows only the icon by default. Running `sudo ipconfig setverbose 1` un-redacts `ipconfig getsummary`, and the widget then shows the network name automatically.
 
 ## Reload
 
@@ -212,8 +215,8 @@ settings.lua          font and icon-set selection
 icons.lua             SF Symbols and Nerd Font glyphs
 items/                one file per bar item
 items/widgets/        right-island widgets
-helpers/              islands (brackets), display detection, icon map,
-                      compiled C helper (menus)
+helpers/              islands (brackets), display detection, shared popup
+                      behaviour, icon map, compiled C helper (menus)
 custom-icons/         SVG sources for locally patched app-font glyphs
 ```
 

@@ -29,7 +29,9 @@ local icons = {
       _50 = "􀺶",
       _25 = "􀛩",
       _0 = "􀛪",
-      charging = "􀢋",
+      charging = "􀢋", -- battery.100percent.bolt
+      plugged = "􀡷", -- powerplug (AC attached, not charging)
+      charged = "􀡸", -- powerplug.fill (AC attached, full)
     },
     wifi = {
       upload = "􀄨",

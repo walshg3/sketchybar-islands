@@ -1,8 +1,9 @@
 local theme = require "colors"
 local colors = theme.sections.widgets.volume
 local icons = require "icons"
+local popup = require "helpers.popup"
 
-local popup_width = 250
+local popup_width = popup.width
 local device_color = theme.sections.text.secondary
 local selected_device_color = theme.sections.accent
 
@@ -15,10 +16,6 @@ local volume = sbar.add("item", "right.volume", {
   icon = { color = colors.icon },
   label = { drawing = false },
   background = { drawing = false },
-  popup = {
-    align = "center",
-    y_offset = 2,
-  },
 })
 
 local volume_slider = sbar.add("slider", popup_width, {
@@ -56,30 +53,18 @@ volume:subscribe("volume_change", function(env)
   volume_slider:set { slider = { percentage = level } }
 end)
 
-local function collapse_details()
-  if volume:query().popup.drawing ~= "on" then
-    return
-  end
-
-  volume:set { popup = { drawing = false } }
+local function remove_devices()
   sbar.remove "/volume\\.device\\..*/"
 end
 
-local function toggle_details(env)
-  if env.BUTTON == "right" then
-    sbar.exec "open /System/Library/PreferencePanes/Sound.prefpane"
-    return
-  end
-
-  if volume:query().popup.drawing ~= "off" then
-    collapse_details()
-    return
-  end
-
-  volume:set { popup = { drawing = true } }
+local function load_devices()
   sbar.exec("SwitchAudioSource -t output -c", function(result)
-    local current_device = result:match "([^\r\n]+)" or ""
+    local current_device = type(result) == "string" and result:match "([^\r\n]+)" or ""
     sbar.exec("SwitchAudioSource -a -t output", function(available)
+      if not popup.is_open(volume) or type(available) ~= "string" then
+        return
+      end
+      remove_devices()
       local counter = 0
 
       for device in available:gmatch "[^\r\n]+" do
@@ -103,7 +88,21 @@ local function toggle_details(env)
   end)
 end
 
-volume:subscribe("mouse.clicked", toggle_details)
+popup.attach(volume, {
+  click = false,
+  on_open = load_devices,
+  on_close = remove_devices,
+})
+
+-- Left click toggles the slider/device popup; right click opens Sound settings.
+volume:subscribe("mouse.clicked", function(env)
+  if env.BUTTON == "right" then
+    popup.close(volume)
+    sbar.exec "open /System/Library/PreferencePanes/Sound.prefpane"
+    return
+  end
+  popup.toggle(volume)
+end)
 
 volume:subscribe("mouse.scrolled", function(env)
   local delta = tonumber(env.SCROLL_DELTA) or 0

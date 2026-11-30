@@ -157,6 +157,7 @@ M.sections = {
     },
     wifi = {
       icon = palette.pink,
+      disconnected = palette.red,
       vpn = palette.green,
     },
     volume = {
