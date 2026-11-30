@@ -42,7 +42,7 @@ local function refresh(reload_on_change)
       sbar.exec("printf '%s' " .. mode .. " > " .. cache_file, function()
         if reload_on_change and cached ~= "" then
           -- Kickstart, not --reload: see items/theme.lua.
-          sbar.exec "launchctl kickstart -k gui/$(id -u)/homebrew.mxcl.sketchybar"
+          sbar.exec "launchctl kickstart -k gui/$(id -u)/sh.brew.sketchybar"
         end
       end)
     end)

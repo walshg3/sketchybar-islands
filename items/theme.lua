@@ -28,6 +28,6 @@ theme:subscribe("mouse.clicked", function()
   sbar.exec(
     "printf '%s' "
       .. next_flavor
-      .. " > \"$CONFIG_DIR/flavor\"; launchctl kickstart -k gui/$(id -u)/homebrew.mxcl.sketchybar"
+      .. " > \"$CONFIG_DIR/flavor\"; launchctl kickstart -k gui/$(id -u)/sh.brew.sketchybar"
   )
 end)
