@@ -179,6 +179,11 @@ M.sections = {
     icon = palette.peach,
     alert = palette.red,
   },
+  agents = {
+    working = palette.mauve,
+    waiting = palette.peach,
+    done = palette.green,
+  },
   calendar = {
     time = palette.text,
     date = palette.subtext0,
