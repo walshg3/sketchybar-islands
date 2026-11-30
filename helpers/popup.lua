@@ -26,6 +26,10 @@ function M.is_open(item)
   return open_name == item.name
 end
 
+function M.any_open()
+  return open_name ~= nil
+end
+
 function M.close(item)
   if open_name ~= item.name then
     return
