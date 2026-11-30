@@ -23,10 +23,39 @@ function M.detect(callback)
   end)
 end
 
+-- Resolved once per bar process and shared by every caller: a display change
+-- kickstarts the whole bar (see refresh below), so the mode cannot go stale
+-- within one process. Callers queued before detection finishes all run in
+-- registration order once it does.
+local resolved_mode = nil
+local waiting = nil
+
 function M.mode(callback)
+  if resolved_mode then
+    callback(resolved_mode)
+    return
+  end
+  if waiting then
+    waiting[#waiting + 1] = callback
+    return
+  end
+  waiting = { callback }
   M.detect(function(mode)
-    callback(mode or "wide")
+    resolved_mode = mode or "wide"
+    local queued = waiting
+    waiting = nil
+    for _, queued_callback in ipairs(queued) do
+      queued_callback(resolved_mode)
+    end
   end)
+end
+
+-- Convenience for mode-aware widgets: pick a value per mode.
+function M.pick(mode, notch_value, wide_value)
+  if mode == "notch" then
+    return notch_value
+  end
+  return wide_value
 end
 
 local function refresh(reload_on_change)

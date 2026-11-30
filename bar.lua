@@ -2,7 +2,9 @@ local colors = require "colors"
 colors = colors.sections.bar
 
 sbar.bar {
-  topmost = "window",
+  -- Above the auto-hiding macOS menu bar so it never slides over the bar.
+  -- AeroSpace alt-backslash toggles the bar when the menu bar is needed.
+  topmost = "on",
   height = 44,
   color = colors.bg,
   padding_left = 14,
