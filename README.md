@@ -2,11 +2,19 @@
 
 A Catppuccin-themed [SketchyBar](https://github.com/FelixKratz/SketchyBar) setup that draws three floating "islands" on a fully transparent bar: AeroSpace workspaces on the left, now playing (any player) in the center, and system widgets on the right. Written in Lua on SbarLua.
 
+The AeroSpace config, borders and the rest of the desktop setup around it live in my dotfiles: [walshg3/dots](https://github.com/walshg3/dots).
+
 ## Showcase
 
 The full desktop on a notched MacBook display, mocha:
 
 ![desktop](screenshots/desktop-mocha-notch.jpg)
+
+In use with AeroSpace and borders: an app on workspace 1, T3 Code on workspace 5, and Ghostty with LazyVim and fastfetch on workspace T.
+
+![workspace 1](screenshots/desktop-workspace-1.png)
+![workspace 5, T3 Code](screenshots/desktop-workspace-5-t3code.png)
+![workspace T, Ghostty](screenshots/desktop-workspace-t-ghostty.png)
 
 Mocha, macchiato, and frappe (workspaces with per-app glyphs left, media at the notch, stats/widgets/clock right):
 
