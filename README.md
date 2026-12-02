@@ -4,7 +4,11 @@ A Catppuccin-themed [SketchyBar](https://github.com/FelixKratz/SketchyBar) setup
 
 ## Showcase
 
-Mocha, macchiato, and frappe on a notched MacBook display (workspaces with per-app glyphs left, media at the notch, stats/widgets/clock right):
+The full desktop on a notched MacBook display, mocha:
+
+![desktop](screenshots/desktop-mocha-notch.jpg)
+
+Mocha, macchiato, and frappe (workspaces with per-app glyphs left, media at the notch, stats/widgets/clock right):
 
 ![mocha](screenshots/bar-mocha-notch.png)
 ![macchiato](screenshots/bar-macchiato-notch.png)
@@ -133,7 +137,7 @@ Each item is one file, so most changes are local edits:
 
 ## Privacy and permissions notes
 
-- The weather widget queries `api.open-meteo.com` for your location. To pin it, put `latitude,longitude` on one line in a `location` file in this directory (it is gitignored), which also skips the IP lookup. Otherwise it fetches your approximate location from `ipinfo.io/loc` (cached in `/tmp/sketchybar_loc`; delete the cache file to refresh it). Remove the widget to avoid the network calls entirely.
+- The weather widget queries `api.open-meteo.com` for your location. To pin it, put `latitude,longitude` on one line in a `location` file in this directory (it is gitignored), which also skips the IP lookup. Otherwise it fetches your approximate location from `ipinfo.io/loc` (cached in `/tmp/sketchybar_loc` and re-fetched hourly, falling back to the cache when the lookup fails; delete the cache file to refresh it). Remove the widget to avoid the network calls entirely.
 - The Messages badge runs a read-only SQLite query against `~/Library/Messages/chat.db` (it hits Messages' own unread partial index, so it does not scan the database), which requires Full Disk Access for the SketchyBar process.
 - macOS redacts the Wi-Fi SSID from command-line tools unless the caller has Location Services permission, so the Wi-Fi item shows only the icon. The widget shows the network name automatically if macOS ever exposes it; on macOS 27 even `sudo ipconfig setverbose 1` no longer does.
 

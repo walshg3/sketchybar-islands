@@ -57,7 +57,7 @@ local function update()
     .. "&& [ -s /tmp/sketchybar_loc ]; then "
     .. "cat /tmp/sketchybar_loc; else loc=$(curl -sf --max-time 5 ipinfo.io/loc); "
     .. "if [ -n \"$loc\" ]; then printf \"%s\" \"$loc\" > /tmp/sketchybar_loc; "
-    .. "printf \"%s\" \"$loc\"; fi; fi'"
+    .. "printf \"%s\" \"$loc\"; else cat /tmp/sketchybar_loc 2>/dev/null; fi; fi'"
 
   local function fetch_weather(location)
     local latitude, longitude = (location or ""):match("^%s*([%-]?%d+%.?%d*),([%-]?%d+%.?%d*)%s*$")
