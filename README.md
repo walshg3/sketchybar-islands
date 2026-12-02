@@ -10,12 +10,6 @@ Mocha, macchiato, and frappe on a notched MacBook display (workspaces with per-a
 ![macchiato](screenshots/bar-macchiato-notch.png)
 ![frappe](screenshots/bar-frappe-notch.png)
 
-The media island expanded (hover or track change):
-
-<p>
-  <img src="screenshots/media-nowplaying-notch.png" width="290" alt="now playing">
-</p>
-
 ## Features
 
 - Three floating islands on a transparent bar, styled as rounded translucent cards
@@ -23,7 +17,7 @@ The media island expanded (hover or track change):
 - AeroSpace workspaces with per-workspace app glyphs and an accent underline on the focused workspace
 - In-bar menu titles for the frontmost app, toggled with the switch dot
 - AeroSpace binding-mode indicator (shows `[service]`, `[resize]`, and so on while a non-main mode is active)
-- Now playing for any player via `nowplaying-cli` (never launches an app), with hover-expand and a popup with previous, play/pause, and next controls; stays visible (dimmed) while paused, hidden when nothing is loaded
+- Now playing for any player via `nowplaying-cli` (never launches an app), with a popup holding previous, play/pause, and next controls. On wide displays the track expands inline on hover or track change; in notch mode the track shows in the popup below the bar instead (opens on hover, and for 5 seconds on a new track). Stays visible (dimmed) while paused, hidden when nothing is loaded
 - CPU, RAM, and network up/down speeds pushed by an event-driven stats provider every 2 seconds, measured on the default-route interface; click for a popup with CPU, memory, speeds, interface, and disk free/used. Speeds are inline on wide displays and live in the popup in notch mode; the provider is respawned automatically if it dies across sleep/wake
 - Homebrew outdated count (hidden at zero, red at 10 or more) with a popup listing the packages; `brew outdated` runs at most every 6 hours (cached in `/tmp/sketchybar_brew_outdated`), right-click or the popup's refresh row forces a re-check
 - Messages unread count (hidden at zero)
@@ -35,7 +29,7 @@ The media island expanded (hover or track change):
 - Weather from Open-Meteo (temperature and condition, refreshed hourly); click to open Weather, right-click to refresh
 - Popups share one style (`helpers/popup.lua`), only one is open at a time, and each closes when the mouse leaves it
 - Clock and date; click to open Calendar
-- Display-aware layout: the media island sits at `center` on wide displays and at `q` (left of the notch) when only the built-in display is active, and the bar reloads itself when the display setup changes
+- Display-aware layout: the media island sits at `center` on wide displays and at `q` (left of the notch) when only the built-in display is active, and the bar restarts itself when the display setup changes
 
 ## Requirements
 
@@ -91,9 +85,6 @@ The media island expanded (hover or track change):
 5. Add the SketchyBar triggers to `~/.config/aerospace/aerospace.toml`. The workspace, focus, and mode items are driven entirely by these events:
 
    ```toml
-   # Start sketchybar together with AeroSpace
-   after-startup-command = ['exec-and-forget sketchybar']
-
    # Forward workspace changes to the bar
    exec-on-workspace-change = ['/bin/bash', '-c',
      'sketchybar --trigger aerospace_workspace_change FOCUSED_WORKSPACE=$AEROSPACE_FOCUSED_WORKSPACE'
@@ -101,19 +92,14 @@ The media island expanded (hover or track change):
 
    # Keep the per-workspace app glyphs current
    on-focus-changed = ['exec-and-forget sketchybar --trigger aerospace_focus_change']
+
+   # Binding-mode indicator, for every mode switch
+   on-mode-changed = ['exec-and-forget sketchybar --trigger aerospace_mode_change MODE=$(aerospace list-modes --current)']
    ```
 
-   For the binding-mode indicator, every binding that enters or leaves a mode needs a companion trigger, for example:
+   Don't start sketchybar from AeroSpace's `after-startup-command`; launchd runs it (next step).
 
-   ```toml
-   [mode.main.binding]
-   alt-shift-semicolon = ['exec-and-forget sketchybar --trigger aerospace_mode_change MODE=service', 'mode service']
-
-   [mode.service.binding]
-   esc = ['exec-and-forget sketchybar --trigger aerospace_mode_change MODE=main', 'mode main']
-   ```
-
-6. Start the bar:
+6. Start the bar as a login service:
 
    ```bash
    brew services start sketchybar
@@ -126,7 +112,7 @@ The `helpers/menus/bin/menus` helper binary is compiled automatically the first 
 ## Layout
 
 - **Left island:** Apple menu trigger, AeroSpace workspaces with per-space app glyphs and an underline on focus, in-bar menu items (toggle with the switch dot), and a `[service]`/`[resize]` binding-mode indicator.
-- **Center island:** now playing with hover-expand and popup controls. Sits at `center` on wide displays and at `q` (left of the notch) when only the built-in display is active.
+- **Center island:** now playing with popup controls; the track expands inline on wide displays and shows in the popup in notch mode. Sits at `center` on wide displays and at `q` (left of the notch) when only the built-in display is active.
 - **Right island:** CPU and RAM (pushed by `stats_provider` every 2s; network up/down inline on wide displays, in the stats popup in notch mode), stats popup, AI agent activity, brew outdated count, Messages unread, VPN badge, volume with slider popup, Wi-Fi with IP popup, battery with percent, weather (Open-Meteo), clock, and the Catppuccin flavor cycler.
 
 ## Theme
@@ -149,7 +135,7 @@ Each item is one file, so most changes are local edits:
 
 - The weather widget queries `api.open-meteo.com` for your location. To pin it, put `latitude,longitude` on one line in a `location` file in this directory (it is gitignored), which also skips the IP lookup. Otherwise it fetches your approximate location from `ipinfo.io/loc` (cached in `/tmp/sketchybar_loc`; delete the cache file to refresh it). Remove the widget to avoid the network calls entirely.
 - The Messages badge runs a read-only SQLite query against `~/Library/Messages/chat.db` (it hits Messages' own unread partial index, so it does not scan the database), which requires Full Disk Access for the SketchyBar process.
-- macOS redacts the Wi-Fi SSID from command-line tools unless the caller has Location Services permission, so the Wi-Fi item shows only the icon by default. Running `sudo ipconfig setverbose 1` un-redacts `ipconfig getsummary`, and the widget then shows the network name automatically.
+- macOS redacts the Wi-Fi SSID from command-line tools unless the caller has Location Services permission, so the Wi-Fi item shows only the icon. The widget shows the network name automatically if macOS ever exposes it; on macOS 27 even `sudo ipconfig setverbose 1` no longer does.
 
 ## Agent activity indicator
 
