@@ -10,9 +10,9 @@ The full desktop on a notched MacBook display, mocha:
 
 ![desktop](screenshots/desktop-mocha-notch.jpg)
 
-In use with AeroSpace and borders: an app on workspace 1, T3 Code on workspace 5, and Ghostty with LazyVim and fastfetch on workspace T.
+In use with AeroSpace and borders: Hermes Agent Desktop on workspace 1, T3 Code on workspace 5, and Ghostty with LazyVim and fastfetch on workspace T.
 
-![workspace 1](screenshots/desktop-workspace-1.png)
+![workspace 1, Hermes Agent Desktop](screenshots/desktop-workspace-1.png)
 ![workspace 5, T3 Code](screenshots/desktop-workspace-5-t3code.png)
 ![workspace T, Ghostty](screenshots/desktop-workspace-t-ghostty.png)
 
