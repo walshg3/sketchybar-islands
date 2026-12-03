@@ -111,6 +111,8 @@ Mocha, macchiato, and frappe (workspaces with per-app glyphs left, media at the 
 
    Don't start sketchybar from AeroSpace's `after-startup-command`; launchd runs it (next step).
 
+   My full AeroSpace config, including the menu bar swap shortcuts, is in [dots](https://github.com/walshg3/dots/blob/main/home/.config/aerospace/aerospace.toml).
+
 6. Start the bar as a login service:
 
    ```bash
