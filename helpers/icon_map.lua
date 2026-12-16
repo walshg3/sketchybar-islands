@@ -12,6 +12,7 @@ return {
 	["AnyDesk"] = ":anydesk:",
 	["AppCleaner"] = ":app_cleaner:",
 	["App Store"] = ":app_store:",
+	["Ardia"] = ":ardia:",
 	["Ask"] = ":ask:",
 	["ask"] = ":ask:",
 	["ask."] = ":ask:",
